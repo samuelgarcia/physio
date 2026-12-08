@@ -74,7 +74,7 @@ _resp_parameters['human_belt'] = dict(
     sensor_type='belt',
     preprocess=dict(band=5., btype='lowpass', ftype='bessel', order=5),
     smooth=dict(win_shape='gaussian', sigma_ms=40.0),
-    cycle_detection=dict(method="min_max", exclude_sweep_ms=200.),
+    cycle_detection=dict(method="min_max", exclude_sweep_ms=1000., inspiration_adjust_on_derivative=True),
     baseline=None,
     cycle_clean=dict(variable_names=['inspi_amplitude', 'expi_amplitude'], low_limit_log_ratio=8.),
 )
@@ -106,7 +106,7 @@ _resp_parameters['rat_etisens_belt'] = dict(
     preprocess=dict(band=30., btype='lowpass', ftype='bessel', order=5),
     # smooth=dict(win_shape='gaussian', sigma_ms=5.0),
     smooth=None,
-    cycle_detection=dict(method="min_max", exclude_sweep_ms=30.),
+    cycle_detection=dict(method="min_max", exclude_sweep_ms=30., inspiration_adjust_on_derivative=False),
     baseline=None,
     cycle_clean=dict(variable_names=["inspi_amplitude", "expi_amplitude"], low_limit_log_ratio=8.),
 )
