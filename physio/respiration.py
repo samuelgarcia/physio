@@ -341,7 +341,7 @@ def detect_respiration_cycles_crossing_baseline(resp, srate, baseline_mode='manu
     return cycles
 
 
-def detect_respiration_cycles_min_max(resp, srate, exclude_sweep_ms=50.):
+def detect_respiration_cycles_min_max(resp, srate, exclude_sweep_ms=50., inspiration_adjust_on_derivative=False):
     """
     Detect respiration by cycles based on:
       * crossing zeros (or crossing baseline)
@@ -356,6 +356,9 @@ def detect_respiration_cycles_min_max(resp, srate, exclude_sweep_ms=50.):
         Sampling rate
     exclude_sweep_ms: float
         Duration in milliseconds of a window sept on the signal to remove too narrow peaks (transition points) in term of horizontal distance.
+    inspiration_adjust_on_derivative: bool, default False
+        For the inspiration detection, the zero crossing can be refined to auto-detect the inflection point.
+        This can be useful when expiration ends with a long and shortly drifting plateau.
 
     Returns
     -------
@@ -368,11 +371,47 @@ def detect_respiration_cycles_min_max(resp, srate, exclude_sweep_ms=50.):
     # abs_threshold = 0
     abs_threshold = np.min(resp)
     
+    if inspiration_adjust_on_derivative:
+        derivate1 = np.gradient(resp)
+        derivate2 = np.gradient(derivate1)
+
 
     ind_exp = detect_peak(resp, srate, abs_threshold=abs_threshold, exclude_sweep_ms=exclude_sweep_ms)
     ind_insp = np.zeros(ind_exp.size - 1, dtype="int64")
     for i in range(ind_exp.size - 1):
-        ind_insp[i] = np.argmin(resp[ind_exp[i]:ind_exp[i+1]]) + ind_exp[i]
+        i0, i1 = ind_exp[i], ind_exp[i+1]
+        local_min = np.argmin(resp[i0: i1]) + i0
+
+        if inspiration_adjust_on_derivative:
+            # this avoid the plateau effect and try to go to the rigth
+
+            # step one find crissing 1/10
+            value = (resp[i1] - resp[local_min]) / 10 + resp[local_min]
+            i2 = np.max(np.nonzero(resp[local_min:i1]<=value)) + local_min
+            # print('i', i0/srate, i1/srate, local_min/srate, i2/srate)
+
+
+            # find the first max on second derivative after min local
+            # print(derivate2[local_min:i2])
+
+            # import matplotlib.pyplot as plt
+            # fig, ax = plt.subplots()
+            # ax.plot(derivate2[local_min:i2])
+            
+
+
+            deriv_peaks = detect_peak(derivate2[local_min:i2], srate, abs_threshold=0, exclude_sweep_ms=0)
+            # print(deriv_peaks)
+            if deriv_peaks.size > 0:
+            
+                local_min += deriv_peaks[-1]
+                # print(local_min/srate)
+
+                # ax.axvline(deriv_peaks[-1])
+
+
+
+        ind_insp[i] = local_min
 
     cycles = np.zeros((ind_insp.size - 1, 3), dtype='int64')
     cycles[:, 0] = ind_insp[:-1]
@@ -707,6 +746,7 @@ def clean_respiration_cycles(resp, srate, resp_cycles, baseline=None, variable_n
 
     for variable_name in variable_names:
         log_values = np.log(resp_cycles.loc[:, variable_name].values)
+        # print(log_values)
         med, mad = compute_median_mad(log_values)
         limit = med - mad * low_limit_log_ratio
         bad_cycle, = np.nonzero(log_values < limit)
