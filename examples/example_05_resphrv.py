@@ -204,8 +204,8 @@ ax.set_xlabel('Time (s)')
 ax.set_ylabel('RespHRV amplitude (bpm)')
 
 ax = axs[2]
-ax.plot(resphrv_cycles['peak_time'], resphrv_cycles['trough_value'], color = 'orangered', label = 'peak_value', lw = 3) # plot trough_value according to peak time
-ax.plot(resphrv_cycles['peak_time'], resphrv_cycles['peak_value'], color = 'darkred', label = 'trough_value', lw = 3) # plot peak_value according to peak time
+ax.plot(resphrv_cycles['peak_time'], resphrv_cycles['trough_value'], color = 'orangered', label = 'trough_value', lw = 3) # plot trough_value according to peak time
+ax.plot(resphrv_cycles['peak_time'], resphrv_cycles['peak_value'], color = 'darkred', label = 'peak_value', lw = 3) # plot peak_value according to peak time
 ax.fill_between(resphrv_cycles['peak_time'], resphrv_cycles['trough_value'], resphrv_cycles['peak_value'], color = 'r', alpha = 0.4, label = 'decay_amplitude') # fill between trough_value and peak_value  = RespHRV amplitude
 ax.set_xlabel('Time (s)')
 ax.set_ylabel('Heart Rate (bpm)')
